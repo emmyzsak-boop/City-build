@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MyCity Empire - Build & Drive</title>
+<style>
+:root{--bg:#101a25;--panel:#192838;--panel2:#21384b;--text:#f2f7fa;--muted:#a9bfcc;--gold:#ffd166;--green:#67d391;--red:#ff6b6b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;overscroll-behavior:none}button{border:0;border-radius:12px;padding:12px 14px;font-weight:800;background:#2d465c;color:white;cursor:pointer;touch-action:manipulation}button:active{transform:scale(.98)}button.primary{background:#ef9f36;color:#18212a}button.good{background:#2f9d72}button.danger{background:#b84b58}.hidden{display:none!important}
+header{position:sticky;top:0;z-index:5;background:#101a25ee;backdrop-filter:blur(10px);padding:10px 12px;border-bottom:1px solid #ffffff18}.brand{font-weight:950;font-size:18px}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:9px}.stat{background:var(--panel);padding:7px 9px;border-radius:10px;font-size:12px;color:var(--muted)}.stat b{display:block;color:var(--text);font-size:16px}
+main{padding:12px;max-width:1000px;margin:auto}.toolbar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}.toolbar button{flex:1;min-width:100px}.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.panel{background:var(--panel);padding:12px;border-radius:16px;border:1px solid #ffffff12}.panel h2{font-size:16px;margin:0 0 10px}.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.tool{padding:9px 5px;background:var(--panel2);border:2px solid transparent;min-height:66px;font-size:12px}.tool span{display:block;font-size:22px}.tool small{display:block;color:#d3e2e9;margin-top:2px}.tool.selected{border-color:var(--gold);background:#4b4531}.grid-wrap{overflow:auto;background:#477a43;border-radius:14px;padding:5px;touch-action:pan-x pan-y}.city-grid{display:grid;grid-template-columns:repeat(20,minmax(24px,1fr));gap:2px;min-width:520px}.cell{aspect-ratio:1;background:#70a95d;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:clamp(15px,2.8vw,23px);padding:0;min-width:0;min-height:0;border:1px solid #ffffff17}.cell.road{background:#626d75}.cell.empty:active{background:#a6d77a}.hint{color:var(--muted);font-size:13px;line-height:1.45}.message{min-height:24px;color:var(--gold);font-weight:700;margin-top:8px}.legend{display:flex;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:12px}.mode-head{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}#world{width:100%;height:min(66vh,650px);display:block;background:#6b9f58;border-radius:14px;touch-action:none;border:2px solid #ffffff22}.explorer-ui{display:grid;grid-template-columns:1fr;gap:9px;margin-top:10px}.mission{background:#0f1b27;border-radius:12px;padding:10px;font-size:13px;line-height:1.5}.controls{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.joystick{width:126px;height:126px;border-radius:50%;background:#ffffff16;border:2px solid #ffffff3b;position:relative;touch-action:none;flex-shrink:0}.stick{position:absolute;width:48px;height:48px;border-radius:50%;background:#ffd166;left:37px;top:37px;box-shadow:0 2px 10px #0005;pointer-events:none}.drive-buttons{display:flex;gap:8px;flex-wrap:wrap}.footer-note{font-size:12px;color:var(--muted);margin-top:10px}
+dialog{background:#192838;color:var(--text);border:1px solid #ffffff2e;border-radius:18px;width:min(92vw,480px);padding:22px;box-shadow:0 20px 80px #0009}dialog::backdrop{background:#000b}dialog h2{margin-top:0}dialog li{margin:10px 0;line-height:1.4}.modal-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+@media(min-width:760px){.layout{grid-template-columns:300px minmax(0,1fr)}.stats{grid-template-columns:repeat(5,minmax(0,1fr))}.explorer-ui{grid-template-columns:1fr auto}.city-grid{min-width:0}.cell{font-size:clamp(16px,2vw,27px)}#world{height:68vh}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">🏙️ MyCity Empire <span style="color:var(--gold)">— Build & Drive</span></div>
+ <div class="stats">
+  <div class="stat">📅 DAY <b id="day">1</b></div><div class="stat">💰 MONEY <b id="money">$10,000</b></div><div class="stat">👥 POPULATION <b id="pop">0</b></div><div class="stat">😊 HAPPINESS <b id="happy">70%</b></div><div class="stat">⚡ POWER <b id="power">0 / 0</b></div>
+ </div>
+</header>
+<main>
+ <section id="builder">
+  <div class="toolbar"><button class="primary" id="enter">🚗 ENTER CITY</button><button id="tutorialBtn">📘 Tutorial</button><button class="danger" id="newGame">🗑️ New Game</button></div>
+  <div class="layout">
+   <div class="panel"><h2>🏗️ Build menu</h2><div class="tools" id="tools"></div><p class="hint">Choose a building, then tap an empty green tile. Roads connect buildings to the city network. Tap an existing tile to inspect it.</p><div class="message" id="buildMsg"></div></div>
+   <div class="panel"><div class="mode-head"><h2>🌱 Your 20 × 20 city</h2><span class="hint">Tap to build</span></div><div class="grid-wrap"><div id="cityGrid" class="city-grid"></div></div><div class="legend" style="margin-top:10px"><span>🛣️ Road</span><span>🏠 House</span><span>🏪 Shop</span><span>🏭 Factory</span><span>🌳 Park</span><span>🏫 School</span><span>🏥 Hospital</span><span>👮 Police</span><span>⚡ Plant</span></div></div>
+  </div>
+  <div class="panel" style="margin-top:12px"><h2>📊 City report</h2><div id="report" class="hint"></div></div>
+ </section>
+ <section id="explorer" class="hidden">
+  <div class="mode-head"><h2>🌆 City Explorer</h2><div class="toolbar" style="margin:0"><button class="good" id="back">🏗️ BACK TO BUILD</button><button id="toggleMode">🚶 Walk / 🚗 Drive</button></div></div>
+  <canvas id="world" aria-label="Top-down city explorer"></canvas>
+  <div class="explorer-ui">
+   <div class="mission" id="mission">🎯 Missions loading…</div>
+   <div class="controls"><div class="joystick" id="joystick" aria-label="Movement joystick"><div class="stick" id="stick"></div></div><div class="drive-buttons"><button id="interact">🤝 Interact</button><button id="soundBtn">🔊 Sound On</button></div></div>
+  </div>
+  <p class="footer-note">Mobile: drag the joystick to move. Laptop: WASD or arrow keys. Walk near shops/parks and tap Interact. Driving too fast into a pedestrian triggers a police chase.</p>
+ </section>
+</main>
+<dialog id="tutorial"><h2>Welcome to MyCity Empire!</h2><ol><li><b>Build:</b> Pick a tool and tap green tiles to place roads, homes and services.</li><li><b>Enter City:</b> Press 🚗 ENTER CITY to explore the same map you built.</li><li><b>Drive / Walk:</b> Use the joystick or WASD / arrow keys. Toggle modes anytime.</li><li><b>Do Missions:</b> Reach the shop by car within 30 seconds, or walk to a park for rewards.</li><li><b>Back to Build:</b> Return to construction; your city, money and stats are saved automatically.</li></ol><div class="modal-actions"><button class="primary" id="closeTutorial">Let's play!</button></div></dialog>
+<script>
+(()=>{
+'use strict';
+const SIZE=20, SAVE='mycity-empire-v1';
+const defs=[
+ {id:'road',name:'Road',emoji:'🛣️',cost:50,upkeep:1},
+ {id:'house',name:'House',emoji:'🏠',cost:200,upkeep:2,pop:10},
+ {id:'shop',name:'Shop',emoji:'🏪',cost:500,upkeep:5},
+ {id:'factory',name:'Factory',emoji:'🏭',cost:1000,upkeep:12,powerUse:2},
+ {id:'park',name:'Park',emoji:'🌳',cost:300,upkeep:3,happy:4},
+ {id:'school',name:'School',emoji:'🏫',cost:800,upkeep:7,powerUse:1,happy:2},
+ {id:'hospital',name:'Hospital',emoji:'🏥',cost:1500,upkeep:12,powerUse:2,happy:3},
+ {id:'police',name:'Police',emoji:'👮',cost:1000,upkeep:8,powerUse:1,happy:2},
+ {id:'plant',name:'Power Plant',emoji:'⚡',cost:2000,upkeep:15,power:20}
+];
+let state, selected='road', mode='build', lastDay=Date.now(), keys={}, joy={x:0,y:0,active:false}, lastFrame=0, audioCtx=null, engineOsc=null, worldScale=1, player={x:0,y:0,angle:0,speed:0,walking:false}, npcs=[], missionShop=30, missionPark=true, chaseUntil=0, caught=false, visited=new Set();
+const $=id=>document.getElementById(id);
+function fresh(){return {money:10000,pop:0,happy:70,day:1,grid:Array(SIZE*SIZE).fill(null),won:false,lost:false,gameOver:false,buildings:{},taxTotal:0,version:1};}
+function load(){try{let x=JSON.parse(localStorage.getItem(SAVE));if(x&&x.grid&&x.grid.length===400)return x;}catch(e){}return fresh();}
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(state));}catch(e){}}
+function fmt(n){return '$'+Math.floor(n).toLocaleString('en-US');}
+function el(tag,cls,txt){let n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
+function initTools(){let root=$('tools');root.innerHTML='';defs.forEach(d=>{let b=el('button','tool'+(d.id===selected?' selected':''));b.innerHTML=`<span>${d.emoji}</span>${d.name}<small>${fmt(d.cost)}</small>`;b.onclick=()=>{selected=d.id;initTools();$('buildMsg').textContent=`Selected ${d.name}. Tap an empty tile to place it.`;};root.appendChild(b);});}
+function neighbors(i){let x=i%SIZE,y=Math.floor(i/SIZE),a=[];if(x)a.push(i-1);if(x<SIZE-1)a.push(i+1);if(y)a.push(i-SIZE);if(y<SIZE-1)a.push(i+SIZE);return a;}
+function hasRoadAccess(i){let seen=new Set([i]),q=[i];while(q.length){let n=q.shift();if(state.grid[n]?.type==='road')return true;for(let k of neighbors(n)){if(!seen.has(k)&&state.grid[k]){seen.add(k);q.push(k);}}}return false;}
+function place(i){if(state.gameOver)return;let cell=state.grid[i];if(cell){let d=defs.find(z=>z.id===cell.type);$('buildMsg').textContent=`${d?.name||cell.type} · placed on day ${cell.day||1}.`;return;}
+let d=defs.find(z=>z.id===selected);if(state.money<d.cost){$('buildMsg').textContent='Not enough money for '+d.name+'.';beep(130,.12);return;}
+state.money-=d.cost;state.grid[i]={type:d.id,day:state.day};beep(620,.08);$('buildMsg').textContent=`Built ${d.name} for ${fmt(d.cost)}.`;save();renderGrid();renderStats();renderReport();}
+function renderGrid(){let root=$('cityGrid');root.innerHTML='';state.grid.forEach((c,i)=>{let b=el('button','cell '+(c?.type==='road'?'road':c?'built':'empty'));b.setAttribute('aria-label',c?defs.find(d=>d.id===c.type)?.name:'Empty tile');b.textContent=c?(defs.find(d=>d.id===c.type)?.emoji||'•'):'';b.title=c?`${c.type} · tap to inspect`: 'Empty land';b.onclick=()=>place(i);root.appendChild(b);});}
+function stats(){let counts={};state.grid.forEach(c=>{if(c)counts[c.type]=(counts[c.type]||0)+1;});let production=(counts.plant||0)*20, used=(counts.factory||0)*2+(counts.school||0)+(counts.hospital||0)*2+(counts.police||0);return {counts,production,used,homes:counts.house||0,parks:counts.park||0,shops:counts.shop||0};}
+function renderStats(){let s=stats();$('day').textContent=state.day;$('money').textContent=fmt(state.money);$('pop').textContent=state.pop.toLocaleString();$('happy').textContent=Math.round(state.happy)+'%';$('power').textContent=`${s.production} / ${s.used}`;}
+function renderReport(){let s=stats(),connected=state.grid.filter((c,i)=>c?.type==='house'&&hasRoadAccess(i)).length;$('report').innerHTML=`Homes: <b>${s.homes}</b> (${connected} road-connected) · Shops: <b>${s.shops}</b> · Parks: <b>${s.parks}</b><br>Power generation: <b>${s.production}</b> · Demand: <b>${s.used}</b><br>Estimated daily tax: <b>${fmt(state.pop*2+s.shops*20)}</b> · Daily upkeep: <b>${fmt(state.grid.reduce((n,c)=>n+(c?(defs.find(d=>d.id===c.type)?.upkeep||0):0),0))}</b><br>${state.won?'🏆 Empire goal reached!':state.lost?'💸 City bankrupt for three days — game over.':'Population grows when happiness exceeds 50%, power covers demand, and houses have road access.'}`;}
+function dayTick(){if(state.gameOver)return;state.day++;let s=stats(),connected=0;state.grid.forEach((c,i)=>{if(c?.type==='house'&&hasRoadAccess(i))connected++;});let upkeep=state.grid.reduce((n,c)=>n+(c?(defs.find(d=>d.id===c.type)?.upkeep||0):0),0),tax=state.pop*2+s.shops*20+(s.counts.factory||0)*15;
+state.money+=tax-upkeep;state.taxTotal+=tax;
+if(state.happy>50&&s.production>=s.used&&connected>0){let growth=Math.min(connected*2,Math.max(0,connected*10-state.pop));state.pop+=growth;state.money+=growth*3;} 
+let happy=65+(s.parks*4)+(s.counts.school||0)*2+(s.counts.hospital||0)*3+(s.counts.police||0)*2-Math.max(0,state.pop/1000)*8-(s.counts.factory||0)*2;state.happy=Math.max(0,Math.min(100,happy));
+if(state.money<0)state.debtDays=(state.debtDays||0)+1;else state.debtDays=0;if(state.debtDays>=3){state.lost=true;state.gameOver=true;alert('Game over! Your city stayed below $0 for 3 days. Start a New Game to try again.');}
+if(state.pop>=1000&&state.happy>=80&&!state.won){state.won=true;alert('🏆 You built a thriving empire! 1,000 population and 80% happiness reached.');}
+save();renderStats();renderReport();}
+function audio(){if(!audioCtx){let AC=window.AudioContext||window.webkitAudioContext;if(AC)audioCtx=new AC();}if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();}
+function beep(freq=440,duration=.1,type='sine',gain=.05){audio();if(!audioCtx)return;let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(gain,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration);}
+function crash(){beep(95,.25,'sawtooth',.12);setTimeout(()=>beep(65,.18,'triangle',.07),70);}
+function setupExplorer(){mode='explore';$('builder').classList.add('hidden');$('explorer').classList.remove('hidden');player.x=SIZE*32/2;player.y=SIZE*32/2;player.angle=0;player.speed=0;player.walking=false;missionShop=30;missionPark=true;chaseUntil=0;caught=false;visited.clear();npcs=[];for(let i=0;i<20;i++){let p=randomRoadPoint();npcs.push({x:p.x,y:p.y,angle:Math.random()*Math.PI*2,speed:8+Math.random()*13,car:i<6,turn:Math.random()*2});}resizeCanvas();updateModeButton();requestAnimationFrame(loop);}
+function backToBuild(){mode='build';$('explorer').classList.add('hidden');$('builder').classList.remove('hidden');if(engineOsc){try{engineOsc.stop()}catch(e){}engineOsc=null;}save();renderStats();renderReport();}
+function randomRoadPoint(){let roads=[];state.grid.forEach((c,i)=>{if(c?.type==='road')roads.push(i)});if(!roads.length)return{x:Math.random()*SIZE*32,y:Math.random()*SIZE*32};let i=roads[Math.floor(Math.random()*roads.length)];return{x:(i%SIZE)*32+16,y:Math.floor(i/SIZE)*32+16};}
+const canvas=$('world'),ctx=canvas.getContext('2d');
+function resizeCanvas(){let r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.max(1,Math.floor(r.width*dpr));canvas.height=Math.max(1,Math.floor(r.height*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);worldScale=r.width/(SIZE*32); }
+function tileAt(x,y){return state.grid[Math.floor(y/32)*SIZE+Math.floor(x/32)]||null;}
+function solidAt(x,y){let c=tileAt(x,y);return c&&c.type!=='road'&&c.type!=='park';}
+function loop(t){if(mode!=='explore')return;let dt=Math.min(.05,(t-(lastFrame||t))/1000);lastFrame=t;updateWorld(dt);drawWorld();requestAnimationFrame(loop);}
+function updateWorld(dt){let movingX=joy.x,movingY=joy.y;if(keys.ArrowLeft||keys.a)movingX=-1;if(keys.ArrowRight||keys.d)movingX=1;if(keys.ArrowUp||keys.w)movingY=-1;if(keys.ArrowDown||keys.s)movingY=1;
+let mag=Math.hypot(movingX,movingY);if(mag>1){movingX/=mag;movingY/=mag;}let driving=!player.walking;let speed=driving?105:48;
+if(driving){let road=tileAt(player.x,player.y)?.type==='road';if(road)speed=175;player.speed=mag?speed:Math.max(0,player.speed-160*dt);}else player.speed=mag?speed:0;
+if(mag){let ang=Math.atan2(movingY,movingX);if(driving){player.angle=ang;player.speed=speed;let nx=player.x+Math.cos(ang)*speed*dt,ny=player.y+Math.sin(ang)*speed*dt;if(solidAt(nx,ny)){player.speed=0;player.x-=Math.cos(ang)*5;player.y-=Math.sin(ang)*5;crash();}else{player.x=nx;player.y=ny;}}else{let nx=player.x+movingX*speed*dt,ny=player.y+movingY*speed*dt;if(!solidAt(nx,ny)){player.x=nx;player.y=ny;}}}
+player.x=Math.max(5,Math.min(SIZE*32-5,player.x));player.y=Math.max(5,Math.min(SIZE*32-5,player.y));
+npcs.forEach(n=>{n.turn-=dt;if(n.turn<=0){n.angle+=(Math.random()-.5)*1.8;n.turn=1+Math.random()*3;}let v=n.car?Math.cos(n.angle)*n.speed:n.speed*.55;let nx=n.x+Math.cos(n.angle)*v*dt,ny=n.y+Math.sin(n.angle)*v*dt;if(nx<5||ny<5||nx>SIZE*32-5||ny>SIZE*32-5||solidAt(nx,ny)){n.angle+=Math.PI*(.6+Math.random()*.8);}else{n.x=nx;n.y=ny;}});
+if(driving&&player.speed>145){let hit=npcs.find(n=>Math.hypot(n.x-player.x,n.y-player.y)<13);if(hit){hit.x=-100;chaseUntil=performance.now()+10000;caught=false;crash();beep(780,.08,'square');}}
+if(chaseUntil&&performance.now()<chaseUntil){let dx=player.x-(chaseX()),dy=player.y-(chaseY());}else if(chaseUntil&&performance.now()>=chaseUntil){chaseUntil=0;}
+if(chaseUntil&&Math.random()<dt*.12&&!caught){caught=true;state.money-=200;beep(220,.3,'square');$('mission').textContent='🚓 Police caught you! $200 fine paid.';save();renderStats();}
+missionShop-=dt;if(missionShop>0&&state.grid.some((c,i)=>c?.type==='shop'&&Math.hypot((i%SIZE)*32+16-player.x,Math.floor(i/SIZE)*32+16-player.y)<27)){state.money+=300;missionShop=0;beep(880,.16);save();renderStats();}else if(missionShop<=0&&missionShop>-100){missionShop=-100;$('mission').textContent='⏰ Shop mission expired. Walk to a park for $100.';}
+if(player.walking){let i=Math.floor(player.y/32)*SIZE+Math.floor(player.x/32),c=state.grid[i];if(c&&c.type==='park'&&!visited.has('park'+i)){visited.add('park'+i);if(missionPark){state.money+=100;state.happy=Math.min(100,state.happy+3);missionPark=false;beep(700,.14);save();renderStats();}}}
+if(audioCtx&&engineOsc){engineOsc.frequency.setTargetAtTime(driving&&mag?80+player.speed*.8:35,audioCtx.currentTime,.08);}
+}
+function chaseX(){return player.x+70;}function chaseY(){return player.y-50;}
+function drawWorld(){let w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;ctx.clearRect(0,0,w,h);let tile=32,camX=player.x-w/2,camY=player.y-h/2;ctx.save();ctx.translate(-camX,-camY);
+for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){let c=state.grid[y*SIZE+x],px=x*tile,py=y*tile;ctx.fillStyle='#76ad60';ctx.fillRect(px,py,tile,tile);ctx.strokeStyle='#8cc777';ctx.strokeRect(px,py,tile,tile);
+if(c){if(c.type==='road'){ctx.fillStyle='#626b73';ctx.fillRect(px,py,tile,tile);ctx.strokeStyle='#d8d1a0';ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(px+tile/2,py);ctx.lineTo(px+tile/2,py+tile);ctx.stroke();ctx.setLineDash([]);}else if(c.type==='park'){ctx.fillStyle='#368b4e';ctx.fillRect(px+2,py+2,tile-4,tile-4);ctx.fillStyle='#165c38';ctx.beginPath();ctx.arc(px+16,py+14,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#9b6b3d';ctx.fillRect(px+14,py+18,4,10);}else{ctx.fillStyle=({house:'#e4b87c',shop:'#c8d9e5',factory:'#8b969e',school:'#d6bb6d',hospital:'#e4d8d8',police:'#9fb7d7',plant:'#a9b4bb'})[c.type]||'#d6c3a1';ctx.fillRect(px+3,py+3,tile-6,tile-6);ctx.fillStyle='#374d60';ctx.fillRect(px+8,py+8,5,5);ctx.fillRect(px+20,py+8,5,5);ctx.fillStyle='#fff';ctx.font='17px sans-serif';ctx.textAlign='center';ctx.fillText(({house:'🏠',shop:'🏪',factory:'🏭',school:'🏫',hospital:'🏥',police:'👮',plant:'⚡'})[c.type]||'🏢',px+16,py+29);}}}
+npcs.forEach(n=>{if(n.x<0)return;ctx.save();ctx.translate(n.x,n.y);ctx.rotate(n.angle);ctx.fillStyle=n.car?'#e6f0f5':'#ffcf8b';if(n.car){ctx.fillRect(-8,-5,16,10);ctx.fillStyle='#24394b';ctx.fillRect(-4,-4,7,8);}else{ctx.beginPath();ctx.arc(0,0,4,0,Math.PI*2);ctx.fill();}ctx.restore();});
+ctx.save();ctx.translate(player.x,player.y);if(player.walking){ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(0,0,6,0,Math.PI*2);ctx.fill();ctx.fillStyle='#172a3a';ctx.fillRect(-2,-1,4,5);}else{ctx.rotate(player.angle);ctx.fillStyle='#e34f52';ctx.fillRect(-10,-6,20,12);ctx.fillStyle='#b9e6f4';ctx.fillRect(-3,-5,7,10);ctx.fillStyle='#fff';ctx.fillRect(7,-4,2,3);ctx.fillRect(7,1,2,3);}ctx.restore();
+if(chaseUntil){ctx.fillStyle='#fff';ctx.font='bold 13px system-ui';ctx.fillText('🚓 POLICE CHASE!',camX+12,camY+22);}
+ctx.restore();ctx.fillStyle='#fff';ctx.font='bold 13px system-ui';ctx.fillText(player.walking?'🚶 WALK MODE':'🚗 DRIVE MODE',12,22);
+let shopText=missionShop>0?`Drive to a shop: ${Math.ceil(missionShop)}s`:'Shop mission complete/expired';let parkText=missionPark?'Walk to a park: +$100':'Park mission complete';$('mission').textContent=`🎯 MISSION 1: ${shopText} · 🎯 MISSION 2: ${parkText}${chaseUntil?' · 🚓 Police chasing!':''}`;}
+function updateModeButton(){$('toggleMode').textContent=player.walking?'🚶 Walk (active) / 🚗 Drive':'🚗 Drive (active) / 🚶 Walk';}
+function toggleMode(){player.walking=!player.walking;player.speed=0;updateModeButton();beep(player.walking?350:500,.08);}
+function interact(){let c=tileAt(player.x,player.y);if(!c||!['shop','park'].includes(c.type)){let best=Infinity,near=null;state.grid.forEach((item,i)=>{if(item&&['shop','park'].includes(item.type)){let d=Math.hypot((i%SIZE)*32+16-player.x,Math.floor(i/SIZE)*32+16-player.y);if(d<38&&d<best){best=d;near=item;}}});c=near;}if(!c){$('mission').textContent='No nearby shop or park. Move closer and try again.';return;}if((c.type==='shop'||c.type==='park')&&player.walking){state.money+=50;state.happy=Math.min(100,state.happy+2);beep(740,.12);$('mission').textContent=`Bonus collected at ${c.type}! +$50 and +2 happiness.`;save();renderStats();}else{$('mission').textContent='Walk close to a shop or park, then press Interact.';}}
+function joystickStart(e){e.preventDefault();joy.active=true;joystickMove(e);try{$('joystick').setPointerCapture(e.pointerId)}catch(_){}}
+function joystickMove(e){if(!joy.active)return;let r=$('joystick').getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=39,mag=Math.hypot(dx,dy);if(mag>max){dx=dx/mag*max;dy=dy/mag*max;}joy.x=dx/max;joy.y=dy/max;$('stick').style.transform=`translate(${dx}px,${dy}px)`;}
+function joystickEnd(){joy.active=false;joy.x=joy.y=0;$('stick').style.transform='translate(0,0)';}
+$('joystick').addEventListener('pointerdown',joystickStart);$('joystick').addEventListener('pointermove',joystickMove);$('joystick').addEventListener('pointerup',joystickEnd);$('joystick').addEventListener('pointercancel',joystickEnd);
+window.addEventListener('keydown',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(k))e.preventDefault();keys[k]=true;});window.addEventListener('keyup',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=false;});
+window.addEventListener('resize',()=>{if(mode==='explore')resizeCanvas();});
+$('enter').onclick=()=>{audio();setupExplorer();};$('back').onclick=backToBuild;$('toggleMode').onclick=toggleMode;$('interact').onclick=interact;
+$('soundBtn').onclick=()=>{audio();if(!engineOsc&&audioCtx){engineOsc=audioCtx.createOscillator();let g=audioCtx.createGain();g.gain.value=.012;engineOsc.type='sawtooth';engineOsc.frequency.value=35;engineOsc.connect(g);g.connect(audioCtx.destination);engineOsc.start();$('soundBtn').textContent='🔊 Sound On';}else if(engineOsc){engineOsc.stop();engineOsc=null;$('soundBtn').textContent='🔇 Sound Off';}};
+$('tutorialBtn').onclick=()=>{if(!$('tutorial').open)$('tutorial').showModal();};$('closeTutorial').onclick=()=>$('tutorial').close();
+$('newGame').onclick=()=>{if(confirm('Start a new city? This will erase your saved city.')){state=fresh();save();selected='road';initTools();renderGrid();renderStats();renderReport();$('buildMsg').textContent='New city ready. Build your first road!';}};
+state=load();initTools();renderGrid();renderStats();renderReport();if(!localStorage.getItem(SAVE+'-tutorial')){$('tutorial').showModal();localStorage.setItem(SAVE+'-tutorial','1');}
+setInterval(()=>{if(mode==='build')dayTick();else if(Date.now()-lastDay>=5000){dayTick();lastDay=Date.now();}},5000);
+})();
+</script>
+</body>
+</html>
